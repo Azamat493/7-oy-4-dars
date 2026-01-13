@@ -18,7 +18,7 @@ import {
   Activity,
   Skull,
   Shield,
-} from "lucide-react"; // Skull va Shield qo'shildi
+} from "lucide-react";
 import confetti from "canvas-confetti";
 import {
   getTodos,
@@ -40,32 +40,22 @@ function TodoApp() {
   const [editingTodo, setEditingTodo] = useState<Todo | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [showIntro, setShowIntro] = useState(true);
-
-  // --- SITH MODE (YANGI) ---
-  const [isSithMode, setIsSithMode] = useState(false); // Default: Jedi (False)
-
-  // --- AUDIO ---
+  const [isSithMode, setIsSithMode] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState(0.5);
   const audioRef = useRef<HTMLAudioElement>(null);
 
-  // Ranglarni tanlash (Jedi vs Sith)
   const themeColor = isSithMode ? "text-red-500" : "text-teal-400";
   const borderColor = isSithMode ? "border-red-500" : "border-teal-500";
-  const shadowColor = isSithMode
-    ? "shadow-[0_0_20px_#ef4444]"
-    : "shadow-[0_0_20px_rgba(45,212,191,0.5)]";
-  const bgHover = isSithMode ? "hover:bg-red-500/20" : "hover:bg-teal-500/20";
+
+  const mobileContainerClass = "p-4 sm:p-12";
 
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.volume = volume;
-      // Rejim o'zgarganda musiqani yuklash
-      if (isPlaying) {
-        audioRef.current.play().catch(() => {});
-      }
+      if (isPlaying) audioRef.current.play().catch(() => {});
     }
-  }, [volume, isSithMode]); // isSithMode o'zgarsa musiqa ham o'zgaradi
+  }, [volume, isSithMode]);
 
   const toggleMusic = () => {
     if (audioRef.current) {
@@ -75,22 +65,17 @@ function TodoApp() {
       } else {
         audioRef.current.play().catch((err) => {
           console.error(err);
-          alert("Musiqa topilmadi! public papkasini tekshiring.");
+          alert("Musiqa fayli topilmadi!");
         });
       }
       setIsPlaying(!isPlaying);
     }
   };
 
-  // Rejimni o'zgartirish funksiyasi
   const toggleSide = () => {
     setIsSithMode(!isSithMode);
-    // Rejim o'zgarganda agar musiqa yonib turgan bo'lsa, uni o'chirib yoqish shart emas,
-    // React src o'zgargani uchun o'zi hal qiladi, faqat play() chaqirish kerak.
     setTimeout(() => {
-      if (isPlaying && audioRef.current) {
-        audioRef.current.play();
-      }
+      if (isPlaying && audioRef.current) audioRef.current.play();
     }, 100);
   };
 
@@ -118,7 +103,6 @@ function TodoApp() {
     const colors = isSithMode
       ? ["#ef4444", "#b91c1c", "#ffffff"]
       : ["#ffe81f", "#2dd4bf", "#ffffff"];
-
     confetti({
       particleCount: 100,
       spread: 70,
@@ -152,48 +136,29 @@ function TodoApp() {
 
   const toggleMutation = useMutation({
     mutationFn: toggleTodoStatus,
-    // onMutate: Serverga so'rov ketishi BILAN ishga tushadi (javob kelishidan oldin)
     onMutate: async (todoToToggle) => {
-      // 1. Effektlarni DARHOL ko'rsatamiz (kutish yo'q)
-      const isNowCompleted = !todoToToggle.isCompleted; // Teskarisiga o'zgaryapti
-
+      const isNowCompleted = !todoToToggle.isCompleted;
       if (isNowCompleted) {
-        triggerConfetti(); // Salyut
-        playSound("on"); // VJJJJ
+        triggerConfetti();
+        playSound("on");
       } else {
-        playSound("off"); // O'chish
+        playSound("off");
       }
-
-      // 2. Kesh yangilanishini vaqtincha to'xtatamiz
       await qc.cancelQueries({ queryKey: ["todos"] });
-
-      // 3. Xatolik bo'lsa qaytarish uchun eski holatni saqlab olamiz
       const previousTodos = qc.getQueryData<Todo[]>(["todos"]);
-
-      // 4. Keshni QO'LDA o'zgartiramiz (Foydalanuvchi darhol o'zgarishni ko'radi)
       qc.setQueryData<Todo[]>(["todos"], (old) => {
         if (!old) return [];
         return old.map((t) =>
           t.id === todoToToggle.id ? { ...t, isCompleted: !t.isCompleted } : t
         );
       });
-
-      // Context qaytaramiz (onError uchun)
       return { previousTodos };
     },
-    // Agar serverda xatolik bo'lsa (internet uzilib qolsa)
     onError: (err, newTodo, context) => {
-      // Eski holatga qaytaramiz
-      if (context?.previousTodos) {
+      if (context?.previousTodos)
         qc.setQueryData(["todos"], context.previousTodos);
-      }
-      alert("Xatolik: Serverga ulanib bo'lmadi!");
     },
-    // Muvaffaqiyatli bo'lsa ham, xato bo'lsa ham
-    onSettled: () => {
-      // Baribir oxirida server bilan sinxronlab qo'yamiz
-      qc.invalidateQueries({ queryKey: ["todos"] });
-    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["todos"] }),
   });
 
   const updateMutation = useMutation({
@@ -224,35 +189,32 @@ function TodoApp() {
   return (
     <div
       className={cn(
-        "min-h-screen relative overflow-hidden font-mono selection:text-black",
+        "min-h-screen relative overflow-x-hidden font-mono selection:text-black",
         isSithMode ? "selection:bg-red-500" : "selection:bg-teal-500"
       )}
     >
       {showIntro && <Intro onFinish={() => setShowIntro(false)} />}
       <Starfield isWarp={isPlaying} />
 
-      {/* Lightsaber Kursori rangini CSS orqali boshqarish qiyinroq, lekin umumiy effekt yetarli */}
-      <LightsaberCursor />
+      <div className="hidden sm:block">
+        <LightsaberCursor />
+      </div>
 
-      {/* --- DINAMIK AUDIO --- */}
-      {/* Agar isSithMode bo'lsa march.mp3, bo'lmasa theme.mp3 o'ynaydi */}
       <audio
         ref={audioRef}
         src={isSithMode ? "/march.mp3" : "/theme.mp3"}
         loop
       />
 
-      {/* --- CONTROL PANEL --- */}
       <div
         className={cn(
-          "fixed top-6 right-6 z-50 flex items-center gap-3 bg-black/60 backdrop-blur-md p-3 rounded-full border transition-colors duration-500",
+          "fixed top-4 right-4 z-50 flex items-center gap-2 sm:gap-3 bg-black/60 backdrop-blur-md p-2 sm:p-3 rounded-full border transition-colors duration-500 scale-90 sm:scale-100 origin-top-right",
           borderColor,
           isSithMode
             ? "shadow-[0_0_20px_#ef4444]"
             : "shadow-[0_0_20px_rgba(45,212,191,0.2)]"
         )}
       >
-        {/* TOMONNI TANLASH TUGMASI (JEDI vs SITH) */}
         <Button
           variant="ghost"
           onClick={toggleSide}
@@ -260,18 +222,16 @@ function TodoApp() {
             "h-8 w-8 p-0 border-0 hover:bg-transparent transition-all hover:scale-110",
             themeColor
           )}
-          title={isSithMode ? "Return to the Light" : "Join the Dark Side"}
         >
           {isSithMode ? <Skull size={20} /> : <Shield size={20} />}
         </Button>
 
         <div className="w-[1px] h-6 bg-gray-600/50 mx-1"></div>
 
-        {/* OVOZ SLIDERI */}
         <div
           className={cn(
             "overflow-hidden transition-all duration-500 w-0 opacity-0 flex items-center",
-            isPlaying && "w-24 opacity-100"
+            isPlaying && "w-16 sm:w-24 opacity-100"
           )}
         >
           <input
@@ -290,7 +250,6 @@ function TodoApp() {
           />
         </div>
 
-        {/* PLAY/PAUSE */}
         <Button
           variant="ghost"
           onClick={toggleMusic}
@@ -303,12 +262,16 @@ function TodoApp() {
         </Button>
       </div>
 
-      <div className="relative z-10 min-h-screen flex flex-col items-center p-4 sm:p-12 transition-colors duration-700">
-        <div className="w-full max-w-2xl space-y-8 animate-in fade-in zoom-in duration-700">
-          {/* Header */}
-          <div className="text-center space-y-4">
+      <div
+        className={cn(
+          "relative z-10 min-h-screen flex flex-col items-center transition-colors duration-700",
+          mobileContainerClass
+        )}
+      >
+        <div className="w-full max-w-2xl space-y-6 sm:space-y-8 animate-in fade-in zoom-in duration-700 mt-10 sm:mt-0">
+          <div className="text-center space-y-2 sm:space-y-4">
             <h1
-              className="text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-gray-100 via-white to-gray-400 tracking-tighter"
+              className="text-4xl sm:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-gray-100 via-white to-gray-400 tracking-tighter"
               style={{
                 textShadow: isSithMode ? "0 0 30px red" : "0 0 30px #2dd4bf",
               }}
@@ -320,7 +283,7 @@ function TodoApp() {
             </h1>
             <p
               className={cn(
-                "tracking-[0.3em] text-xs uppercase border-b inline-block pb-2 transition-colors",
+                "tracking-[0.2em] sm:tracking-[0.3em] text-[10px] sm:text-xs uppercase border-b inline-block pb-2 transition-colors",
                 isSithMode
                   ? "text-red-400/80 border-red-500/20"
                   : "text-teal-400/80 border-teal-500/20"
@@ -333,10 +296,9 @@ function TodoApp() {
             </p>
           </div>
 
-          {/* Progress Bar */}
           <div
             className={cn(
-              "bg-black/40 backdrop-blur-sm border p-6 rounded-2xl relative overflow-hidden group transition-colors duration-500",
+              "bg-black/40 backdrop-blur-sm border p-4 sm:p-6 rounded-2xl relative overflow-hidden group transition-colors duration-500",
               isSithMode ? "border-red-500/20" : "border-teal-500/20"
             )}
           >
@@ -346,12 +308,9 @@ function TodoApp() {
                 themeColor
               )}
             >
-              <span>
-                {isSithMode ? "Conquest Progress" : "Mission Progress"}
-              </span>
+              <span>{isSithMode ? "Conquest" : "Progress"}</span>
               <span>{progress}%</span>
             </div>
-            {/* Progress bar rangi CSS o'rniga inline style bilan berilgani ma'qul, ranglar dinamik */}
             <div className="h-3 w-full bg-gray-900 rounded-full overflow-hidden">
               <div
                 className={cn(
@@ -366,8 +325,7 @@ function TodoApp() {
             </div>
           </div>
 
-          {/* Input */}
-          <form onSubmit={handleAdd} className="flex gap-4">
+          <form onSubmit={handleAdd} className="flex gap-2 sm:gap-4">
             <div className="relative flex-1 group">
               <div
                 className={cn(
@@ -380,13 +338,9 @@ function TodoApp() {
               <Input
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder={
-                  isSithMode
-                    ? "Command your troops..."
-                    : "Initialize new protocol..."
-                }
+                placeholder={isSithMode ? "New Command..." : "New Protocol..."}
                 className={cn(
-                  "relative min-w-[250px] bg-black px-4 h-14 border-none transition-colors",
+                  "relative sm:min-w-[250px] min-w-[150px] px-4 bg-black h-12 sm:h-14 border-none transition-colors text-sm sm:text-base",
                   isSithMode
                     ? "text-red-100 placeholder:text-red-900"
                     : "text-teal-100 placeholder:text-teal-800"
@@ -398,18 +352,21 @@ function TodoApp() {
               onClick={handleAdd}
               disabled={addMutation.isPending}
               className={cn(
-                "h-14 px-8 text-black font-bold border-none transition-all duration-300",
+                "h-12 sm:h-14 px-4 sm:px-8 text-black font-bold border-none transition-all duration-300",
                 isSithMode
                   ? "bg-red-600 hover:bg-red-500 shadow-[0_0_20px_rgba(239,68,68,0.5)]"
                   : "bg-teal-500 hover:bg-teal-400 shadow-[0_0_20px_rgba(45,212,191,0.5)]"
               )}
             >
-              {isSithMode ? <Skull size={24} /> : <Rocket size={24} />}
+              {isSithMode ? (
+                <Skull size={20} className="sm:w-6 sm:h-6" />
+              ) : (
+                <Rocket size={20} className="sm:w-6 sm:h-6" />
+              )}
             </Button>
           </form>
 
-          {/* List */}
-          <div className="space-y-4 pb-20">
+          <div className="space-y-3 sm:space-y-4 pb-20">
             {isLoading ? (
               <div className="flex justify-center py-10">
                 <div
@@ -422,17 +379,17 @@ function TodoApp() {
             ) : todos.length === 0 ? (
               <div
                 className={cn(
-                  "text-center py-16 border border-dashed rounded-2xl bg-black/20 backdrop-blur-sm",
+                  "text-center py-10 sm:py-16 border border-dashed rounded-2xl bg-black/20 backdrop-blur-sm",
                   isSithMode ? "border-red-900/50" : "border-teal-900/50"
                 )}
               >
                 <p
                   className={cn(
-                    "uppercase tracking-widest text-sm",
+                    "uppercase tracking-widest text-xs sm:text-sm",
                     isSithMode ? "text-red-700" : "text-teal-700"
                   )}
                 >
-                  {isSithMode ? "No enemies detected" : "No active directives"}
+                  {isSithMode ? "Galaxy Conquered" : "No active directives"}
                 </p>
               </div>
             ) : (
@@ -440,27 +397,27 @@ function TodoApp() {
                 <div
                   key={todo.id}
                   className={cn(
-                    "group relative p-5 bg-black/60 backdrop-blur-md border border-white/5 rounded-xl transition-all duration-300 hover:-translate-y-1",
+                    "group relative p-4 sm:p-5 bg-black/60 backdrop-blur-md border border-white/5 rounded-xl transition-all duration-300",
                     isSithMode
-                      ? "hover:border-red-500/50 hover:shadow-[0_0_30px_rgba(239,68,68,0.2)]"
-                      : "hover:border-teal-500/50 hover:shadow-[0_0_30px_rgba(45,212,191,0.1)]",
+                      ? "hover:border-red-500/50"
+                      : "hover:border-teal-500/50",
                     todo.isCompleted &&
                       "opacity-50 grayscale border-transparent bg-black/30"
                   )}
                 >
-                  <div className="flex items-center gap-5">
+                  <div className="flex items-start gap-3 sm:gap-5">
                     <button
                       onClick={() => toggleMutation.mutate(todo)}
-                      className="shrink-0"
+                      className="shrink-0 mt-1"
                     >
                       {todo.isCompleted ? (
-                        <div className="w-6 h-6 rounded-full border border-gray-600 bg-gray-800 flex items-center justify-center">
+                        <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full border border-gray-600 bg-gray-800 flex items-center justify-center">
                           <div className="w-2 h-2 bg-gray-500 rounded-full"></div>
                         </div>
                       ) : (
                         <div
                           className={cn(
-                            "w-6 h-6 rounded-full border-2 animate-pulse transition-colors",
+                            "w-5 h-5 sm:w-6 sm:h-6 rounded-full border-2 animate-pulse transition-colors",
                             isSithMode
                               ? "border-red-500 shadow-[0_0_10px_red]"
                               : "border-teal-500 shadow-[0_0_10px_#2dd4bf]"
@@ -469,10 +426,11 @@ function TodoApp() {
                       )}
                     </button>
 
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
+                      {" "}
                       <h3
                         className={cn(
-                          "text-lg font-bold transition-all",
+                          "text-base sm:text-lg font-bold transition-all break-words leading-tight", // break-words uzun so'zni sindiradi
                           todo.isCompleted
                             ? "text-gray-500 line-through"
                             : "text-gray-100"
@@ -480,41 +438,57 @@ function TodoApp() {
                       >
                         {todo.title}
                       </h3>
-                       <div className={cn("flex flex-wrap gap-4 mt-2 text-[10px] uppercase tracking-wider font-bold", isSithMode ? "text-red-700" : "text-teal-600/70")}>
-                            {/* YARATILGAN VAQT */}
-                            <span className="flex items-center gap-1 opacity-80">
-                                <span>LOG:</span>
-                                {format(todo.createdAt, "dd MMM HH:mm", { locale: enUS })}
-                            </span>
+                      <div
+                        className={cn(
+                          "flex flex-wrap gap-x-4 gap-y-1 mt-2 text-[10px] uppercase tracking-wider font-bold",
+                          isSithMode ? "text-red-700" : "text-teal-600/70"
+                        )}
+                      >
+                        <span className="flex items-center gap-1 opacity-80">
+                          <span>LOG:</span>
+                          {format(todo.createdAt, "dd MMM HH:mm", {
+                            locale: enUS,
+                          })}
+                        </span>
 
-                            {/* TAHRIRLANGAN VAQT (EDITED) */}
-                            {todo.updatedAt && (
-                                <span className={cn(
-                                    "flex items-center gap-1 border-l pl-3 transition-colors", 
-                                    isSithMode ? "text-orange-500 border-red-800" : "text-yellow-400 border-teal-800"
-                                )}>
-                                    <Edit2 size={10} />
-                                    <span>UPDATED: {format(todo.updatedAt, "HH:mm", { locale: enUS })}</span>
-                                </span>
+                        {todo.updatedAt && (
+                          <span
+                            className={cn(
+                              "flex items-center gap-1 border-l pl-3 transition-colors",
+                              isSithMode
+                                ? "text-orange-500 border-red-800"
+                                : "text-yellow-400 border-teal-800"
                             )}
-                        </div>
+                          >
+                            <Edit2 size={10} />
+                            <span>
+                              UPDATED:{" "}
+                              {format(todo.updatedAt, "HH:mm", {
+                                locale: enUS,
+                              })}
+                            </span>
+                          </span>
+                        )}
+                      </div>
                     </div>
 
-                    <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity translate-x-2 group-hover:translate-x-0">
+                    <div className="flex flex-col sm:flex-row gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                       <Button
                         variant="ghost"
                         onClick={() => {
                           setEditingTodo(todo);
                           setEditTitle(todo.title);
                         }}
+                        className="h-8 w-8 p-0"
                       >
-                        <Edit2 size={18} />
+                        <Edit2 size={16} />
                       </Button>
                       <Button
                         variant="danger"
                         onClick={() => deleteMutation.mutate(todo.id)}
+                        className="h-8 w-8 p-0"
                       >
-                        <Trash2 size={18} />
+                        <Trash2 size={16} />
                       </Button>
                     </div>
                   </div>

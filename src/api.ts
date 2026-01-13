@@ -2,7 +2,6 @@ import axios from "axios";
 
 const API_URL = "https://691aa27e2d8d7855756f8c58.mockapi.io/todo";
 
-// MUHIM: 'export' so'zi bo'lishi shart!
 export interface Todo {
   id: string;
   title: string;
@@ -39,7 +38,10 @@ export const toggleTodoStatus = async (todo: Todo): Promise<Todo> => {
   return res.data;
 };
 
-export const updateTodoTitle = async (id: string, newTitle: string): Promise<Todo> => {
+export const updateTodoTitle = async (
+  id: string,
+  newTitle: string
+): Promise<Todo> => {
   const res = await axios.put(`${API_URL}/${id}`, {
     title: newTitle,
     updatedAt: Date.now(),

@@ -4,26 +4,24 @@ export const Intro = ({ onFinish }: { onFinish: () => void }) => {
   const [show, setShow] = useState(true);
 
   useEffect(() => {
-    // 10 sekunddan keyin avtomatik yopiladi
     const timer = setTimeout(() => {
       handleSkip();
-    }, 12000); // Matn uzunligiga qarab vaqtni to'g'irlang
+    }, 12000);
     return () => clearTimeout(timer);
   }, []);
 
   const handleSkip = () => {
     setShow(false);
-    setTimeout(onFinish, 500); // Animatsiya tugashi uchun biroz kutish
+    setTimeout(onFinish, 500);
   };
 
   if (!show) return null;
 
   return (
-    <div 
+    <div
       className="fixed inset-0 z-[100] bg-black flex items-center justify-center overflow-hidden cursor-pointer"
       onClick={handleSkip}
     >
-      {/* Yulduzlar foni */}
       <div className="absolute inset-0 bg-[url('https://wallpaperaccess.com/full/11801.jpg')] bg-cover opacity-50"></div>
 
       <div className="relative w-full max-w-3xl h-full flex justify-center perspective-[300px]">
@@ -32,13 +30,18 @@ export const Intro = ({ onFinish }: { onFinish: () => void }) => {
             <h1 className="text-6xl mb-8">EPISODE VII</h1>
             <h2 className="text-5xl mb-8">THE REACT AWAKENS</h2>
             <p>
-              It is a period of coding war. Rebel developers, striking from a hidden base, have won their first victory against the bugs.
+              It is a period of coding war. Rebel developers, striking from a
+              hidden base, have won their first victory against the bugs.
             </p>
             <p>
-              During the battle, spies managed to steal secret plans to the ultimate weapon, the TODO APP, an armored space station with enough power to organize an entire planet.
+              During the battle, spies managed to steal secret plans to the
+              ultimate weapon, the TODO APP, an armored space station with
+              enough power to organize an entire planet.
             </p>
             <p>
-              Pursued by the Empire's sinister bugs, the Developer races home aboard his starship, custodian of the stolen plans that can save the people and restore freedom to the galaxy....
+              Pursued by the Empire's sinister bugs, the Developer races home
+              aboard his starship, custodian of the stolen plans that can save
+              the people and restore freedom to the galaxy....
             </p>
           </div>
         </div>

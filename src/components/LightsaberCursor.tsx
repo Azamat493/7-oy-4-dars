@@ -9,12 +9,12 @@ export const LightsaberCursor = () => {
       setPosition({ x: e.clientX, y: e.clientY });
       setIsVisible(true);
     };
-    
+
     const handleLeave = () => setIsVisible(false);
 
     window.addEventListener("mousemove", updatePosition);
     window.addEventListener("mouseleave", handleLeave);
-    
+
     return () => {
       window.removeEventListener("mousemove", updatePosition);
       window.removeEventListener("mouseleave", handleLeave);
@@ -25,17 +25,16 @@ export const LightsaberCursor = () => {
 
   return (
     <>
-      {/* Asosiy Nur */}
-      <div 
+      <div
         className="fixed w-4 h-4 bg-white rounded-full pointer-events-none z-[100] mix-blend-difference"
-        style={{ 
-            left: position.x, 
-            top: position.y, 
-            transform: 'translate(-50%, -50%)',
-            boxShadow: '0 0 10px #2dd4bf, 0 0 20px #2dd4bf'
+        style={{
+          left: position.x,
+          top: position.y,
+          transform: "translate(-50%, -50%)",
+          boxShadow: "0 0 10px #2dd4bf, 0 0 20px #2dd4bf",
         }}
       />
-      {/* Orqada qoladigan "dum" (CSS orqali qilinadi) */}
+
       <style>{`
         body { cursor: none; } /* Oddiy kursorni yashiramiz */
       `}</style>

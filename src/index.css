@@ -12,7 +12,7 @@ body {
   background-color: var(--color-bg);
   color: #fff;
   font-family: 'Courier New', Courier, monospace;
-  /* Star background */
+ 
   background-image: 
     radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 3px),
     radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 2px),
@@ -20,10 +20,9 @@ body {
   background-size: 550px 550px, 350px 350px, 250px 250px;
   background-position: 0 0, 40px 60px, 130px 270px;
   min-height: 100vh;
-  overflow-x: hidden; /* Prevent scrollbars from lightsaber glow */
+  overflow-x: hidden; 
 }
 
-/* Custom Range Slider for Volume */
 input[type=range] {
   -webkit-appearance: none;
   background: transparent;
